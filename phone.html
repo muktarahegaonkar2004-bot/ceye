@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="app-title">Civici: Digital Citizen Services</title>
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxQkK9FjG6y5B77S2zO2x1v1v96R5n+3G4/K2b4m4="
+        crossorigin=""/>
+    <style>
+        /* --- General Mobile-First Styles and Color Palette --- */
+        :root {
+            --primary-blue: #004d99;
+            --dark-blue: #003366;
+            --light-blue: #e6f2ff;
+            --green: #28a745;
+            --red: #dc3545;
+            --teal: #17a2b8;
+            --light-gray: #f8f9fa;
+            --medium-gray: #6c757d;
+            --dark-gray: #343a40;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--light-gray);
+            color: var(--dark-gray);
+            line-height: 1.6;
+            overflow-x: hidden; /* CRITICAL: Prevents horizontal scrolling/overlap */
+        }
+
+        /* --- Header and Navigation --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 5%; /* Reduced padding for mobile */
+            background: linear-gradient(90deg, var(--primary-blue), var(--dark-blue));
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            font-size: 1.5rem; /* Adjusted for mobile */
+            font-weight: 700;
+        }
+        
+        .nav-toggle {
+            display: block; /* Show hamburger on mobile */
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            z-index: 1000;
+        }
+
+        .nav-menu {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 70%;
+            height: 100vh;
+            background-color: var(--dark-blue);
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+            z-index: 999;
+            padding-top: 5rem;
+            box-shadow: -4px 0 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-menu.open {
+            transform: translateX(0);
+        }
+
+        .nav-menu ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            padding: 0 1.5rem;
+        }
+
+        .nav-menu a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1.1rem;
+            display: block;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .header-actions {
+            display: none; /* Hide actions on mobile nav for simplicity, show in main menu */
+        }
+
+        /* Desktop Navigation & Actions */
+        @media (min-width: 768px) {
+            .nav-toggle {
+                display: none;
+            }
+
+            .nav-menu {
+                position: static;
+                width: auto;
+                height: auto;
+                background: none;
+                transform: translateX(0);
+                padding-top: 0;
+                box-shadow: none;
+            }
+
+            .nav-menu ul {
+                flex-direction: row;
+                gap: 2rem;
+                padding: 0;
+            }
+
+            .nav-menu a {
+                padding: 0;
+                border-bottom: none;
+            }
+            
+            .header-actions {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+            }
+        }
+
+        /* Login and Language Select */
+        .login-button {
+            text-decoration: none;
+            background-color: var(--green);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius);
+            transition: background-color 0.2s;
+        }
+
+        .language {
+            padding: 0.5rem;
+            border-radius: 4px;
+            border: 1px solid white;
+            background-color: var(--dark-blue);
+            color: white;
+        }
+
+        /* --- Main Content Layout --- */
+        main {
+            padding: 1.5rem 5%; /* Responsive padding */
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .view {
+            transition: opacity 0.3s ease;
+            max-width: 100%;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* --- Home Page Styles --- */
+        .citizen-services-section {
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .section-title {
+            font-size: 2.2rem;
+            color: var(--dark-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .section-description {
+            font-size: 1rem;
+            color: var(--medium-gray);
+            margin-bottom: 2rem;
+        }
+
+        .card-container {
+            display: flex;
+            flex-direction: column; /* Stacks cards on mobile */
+            gap: 1.5rem;
+            align-items: center;
+            margin-top: 2rem;
+        }
+        
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            width: 100%; /* Full width on mobile */
+            max-width: 400px;
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            color: var(--primary-blue);
+            margin-bottom: 0.75rem;
+        }
+        
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .card-link {
+            display: inline-block;
+            margin-top: 1rem;
+            color: var(--green);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        @media (min-width: 768px) {
+            .card-container {
+                flex-direction: row; /* Horizontal layout on desktop */
+                justify-content: center;
+            }
+            .card {
+                width: 45%; /* Adjusted width for desktop */
+                max-width: none;
+            }
+            .section-title {
+                font-size: 2.8rem;
+            }
+        }
+
+        /* --- Report/Track Page Form Styles --- */
+        .report-page, .track-page {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        .card-form {
+            background-color: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--dark-blue);
+        }
+
+        input[type="text"],
+        input[type="email"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        .submit-button, .track-button {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: var(--radius);
+            background-color: var(--primary-blue);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        /* --- Map Style (Report Page) --- */
+        #map {
+          width: 100%;
+          height: 250px; /* Reduced height for better mobile view */
+          border: 1px solid #ccc;
+          border-radius: 8px;
+          margin-top:.5rem;
+        }
+        
+        /* --- Media Upload (Report Page) --- */
+        .media-upload-card {
+            background-color: var(--light-blue);
+        }
+        
+        .drag-drop-box {
+            border: 2px dashed var(--primary-blue);
+            border-radius: 6px;
+            padding: 2rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .drag-drop-box.drag-over {
+            border-color: var(--green);
+            background-color: #e0fff4;
+        }
+        
+        .browse-files {
+            color: var(--primary-blue);
+            font-weight: 600;
+        }
+
+        /* Camera/Audio Styles */
+        .capture-box video, 
+        .capture-box canvas { 
+          width: 100%;
+          max-height: 240px;
+          border-radius: 6px;
+          background: #000;
+          display: block;
+          margin-bottom: 0.5rem;
+        }
+        
+        .camera-actions, .audio-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 0.5rem;
+        }
+        
+        .camera-actions button, .audio-actions button {
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            border: 1px solid var(--primary-blue);
+            background: white;
+            color: var(--primary-blue);
+            cursor: pointer;
+        }
+        
+        .camera-actions button.primary, .audio-actions button.primary {
+            background-color: var(--primary-blue);
+            color: white;
+        }
+
+        /* Audio Playback */
+        #audio-playback {
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        /* --- Track Status Styles --- */
+        .status-input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .status-input-group input {
+            flex-grow: 1;
+        }
+        
+        #status-display {
+            padding: 1rem;
+            border: 1px solid #eee;
+            border-radius: var(--radius);
+            background-color: var(--light-gray);
+        }
+        
+        .status-label {
+            font-weight: 600;
+            color: var(--dark-blue);
+            margin-bottom: 0.5rem;
+            border-bottom: 2px solid var(--primary-blue);
+            padding-bottom: 0.5rem;
+        }
+
+        .status-value {
+            font-weight: normal;
+            color: var(--dark-gray);
+        }
+
+        /* --- Footer Styles --- */
+        .footer-section {
+            background-color: var(--dark-blue);
+            color: white;
+            padding: 2rem 5%;
+        }
+
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .footer-content {
+                flex-direction: row;
+                justify-content: space-around;
+            }
+        }
+
+        .footer-logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links h3 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid var(--primary-blue);
+            padding-bottom: 0.5rem;
+        }
+
+        .footer-links ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .footer-links li, .footer-links a {
+            color: #ccc;
+            margin-bottom: 0.5rem;
+            text-decoration: none;
+            display: block;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 1rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        /* --- Custom Modal for Alerts/Messages --- */
+        #message-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+            width: 400px;
+            text-align: center;
+        }
+
+        .modal-content h3 {
+            color: var(--primary-blue);
+            margin-top: 0;
+        }
+
+        .modal-content p {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-button {
+            padding: 0.5rem 1.5rem;
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo" onclick="showView('home')">Civici</div>
+        <button class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation">☰</button>
+        <nav id="primary-nav" class="nav-menu" aria-label="Primary navigation">
+            <ul>
+                <li><a href="#" data-i18n="nav.government" onclick="showView('home'); closeNav();">Government</a></li>
+                <li><a href="#" data-i18n="nav.services" onclick="showView('home'); closeNav();">Services</a></li>
+                <li><a href="#" data-i18n="nav.citizenPortal" onclick="showView('report'); closeNav();">Report</a></li>
+                <li><a href="#" data-i18n="nav.departments" onclick="showView('track'); closeNav();">Track</a></li>
+            </ul>
+        </nav>
+        <div class="header-actions">
+            <select id="language-select" class="language">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="ta">தமிழ்</option>
+            </select>
+            <a href="#" class="login-button" data-i18n="header.login">Login</a>
+        </div>
+    </header>
+
+    <main id="app-content">
+        <!-- HOME PAGE VIEW -->
+        <div id="home-view" class="view">
+            <section class="citizen-services-section fade-in-section">
+                <h1 class="section-title" data-i18n="home.title">Digital Citizen Services</h1>
+                <p class="section-description" data-i18n="home.description">Where every voice becomes action...</p>
+                <div class="card-container">
+                    <!-- Card 1: Report an Issue -->
+                    <div class="card fade-in-section">
+                        <div class="card-icon">🚨</div>
+                        <h2 class="card-title" data-i18n="home.reportIssue">Report an Issue</h2>
+                        <p class="card-description" data-i18n="home.reportDesc">Submit civic complaints with evidence</p>
+                        <a href="#" class="card-link" onclick="showView('report'); return false;" data-i18n="home.submitNow">Submit Now →</a>
+                    </div>
+                    <!-- Card 2: Track Status -->
+                    <div class="card fade-in-section">
+                        <div class="card-icon">🔎</div>
+                        <h2 class="card-title" data-i18n="home.trackStatus">Track Status</h2>
+                        <p class="card-description" data-i18n="home.trackDesc">Monitor your reported issues</p>
+                        <a href="#" class="card-link" onclick="showView('track'); return false;" data-i18n="home.trackNow">Track Now →</a>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- REPORT ISSUE VIEW -->
+        <div id="report-view" class="view hidden">
+            <section class="report-page">
+                <a href="#" onclick="showView('home'); return false;" style="display:inline-block; margin-bottom: 1rem; color: var(--primary-blue);" data-i18n="report.back">← Back to Home</a>
+                <h1 class="section-title" data-i18n="report.title">Report an Issue</h1>
+                <p class="section-description" data-i18n="report.description">Submit civic complaints with evidence and location data.</p>
+                
+                <form id="report-form" class="card-form">
+                    <h2 class="card-title" style="text-align: left; margin-bottom: 1.5rem;" data-i18n="report.detailsTitle">Issue Details</h2>
+
+                    <div class="form-group">
+                        <label for="issue-title" data-i18n="report.titleLabel">Issue Title (e.g. Broken Streetlight)</label>
+                        <input type="text" id="issue-title" name="issue-title" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="department" data-i18n="report.departmentLabel">Department</label>
+                        <select id="department" name="department" required>
+                            <option value="" disabled selected data-i18n="report.selectDept">Select Department</option>
+                            <option value="municipal" data-i18n="departmentMunicipal">Municipal Corporation</option>
+                            <option value="police" data-i18n="departmentPolice">Police Department</option>
+                            <option value="publicWorks" data-i18n="departmentPublicWorks">Public Works</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description" data-i18n="report.descriptionLabel">Description of the Issue</label>
+                        <textarea id="description" name="description" rows="4" required></textarea>
+                    </div>
+
+                    <h2 class="card-title" style="text-align: left; margin-top: 2rem; margin-bottom: 1.5rem;" data-i18n="report.locationTitle">Location Evidence</h2>
+
+                    <div class="form-group">
+                        <label data-i18n="report.mapLabel">Mark location on map or use current location</label>
+                        <button type="button" id="locate-me" class="track-button" style="background-color: var(--teal); margin-bottom: 0.5rem;" data-i18n="report.locateMe">Use Current Location</button>
+                        <div id="map"></div>
+                    </div>
+                </form>
+
+                <div class="card-form media-upload-card">
+                    <h2 class="card-title" style="text-align: left; margin-bottom: 1.5rem; color: var(--dark-blue);" data-i18n="report.mediaTitle">Photo/Video Evidence</h2>
+                    
+                    <div class="form-group">
+                        <label for="file-upload" data-i18n="report.dragDropLabel">Upload Photo/Video</label>
+                        <div id="drag-drop-box" class="drag-drop-box">
+                            <p data-i18n="report.dragDropText">Drag and drop files here, or</p>
+                            <button type="button" id="browse-files-btn" class="browse-files" data-i18n="report.browseFiles">Browse files</button>
+                            <input type="file" id="file-upload" multiple accept="image/*,video/*" style="display: none;">
+                        </div>
+                        <div id="file-list" style="margin-top: 1rem; font-size: 0.9rem;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <h4 data-i18n="report.cameraTitle">Use Camera</h4>
+                        <div class="capture-box">
+                            <video id="camera-preview" autoplay style="display: none;"></video>
+                            <canvas id="camera-canvas" style="display: none;"></canvas>
+                        </div>
+                        <div class="camera-actions">
+                            <button type="button" id="start-camera" class="primary" data-i18n="report.startCamera">Start Camera</button>
+                            <button type="button" id="take-photo" disabled data-i18n="report.takePhoto">Take Photo</button>
+                            <button type="button" id="stop-camera" disabled data-i18n="report.stopCamera">Stop Camera</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <h4 data-i18n="report.audioTitle">Voice Note</h4>
+                        <div class="audio-actions">
+                            <button type="button" id="start-record" class="primary" data-i18n="report.startRecord">Start Record</button>
+                            <button type="button" id="stop-record" disabled data-i18n="report.stopRecord">Stop Record</button>
+                            <button type="button" id="upload-audio" disabled data-i18n="report.uploadAudio">Upload Audio</button>
+                        </div>
+                        <audio id="audio-playback" controls style="display: none; margin-top: 1rem;"></audio>
+                    </div>
+                </div>
+                
+                <button type="button" class="submit-button" data-i18n="report.submitIssue">Submit Issue</button>
+            </section>
+        </div>
+
+        <!-- TRACK STATUS VIEW -->
+        <div id="track-view" class="view hidden">
+            <section class="track-page">
+                <a href="#" onclick="showView('home'); return false;" style="display:inline-block; margin-bottom: 1rem; color: var(--primary-blue);" data-i18n="track.back">← Back to Home</a>
+                <h1 class="section-title" data-i18n="track.title">Track Issue Status</h1>
+                <p class="section-description" data-i18n="track.description">Enter your unique issue ID to get the latest update.</p>
+                
+                <div class="card-form">
+                    <div class="status-input-group">
+                        <input type="text" id="issue-id-input" placeholder="Enter Issue ID (e.g., CIV-1234)" aria-label="Issue ID">
+                        <button type="button" id="track-issue-btn" class="track-button" data-i18n="track.trackButton">Track</button>
+                    </div>
+                    <div id="status-display">
+                        <p class="status-empty" data-i18n="track.enterIdToTrack">Enter an ID and click 'Track' to see the status.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <!-- MESSAGE MODAL (Replacement for alert()) -->
+        <div id="message-modal">
+            <div class="modal-content">
+                <h3 id="modal-title"></h3>
+                <p id="modal-message"></p>
+                <button id="modal-close" class="modal-button">OK</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <section class="footer-section">
+            <div class="footer-content">
+                <div class="footer-logo">Civici</div>
+                <div class="footer-links">
+                    <h3 data-i18n="footer.quickLinksTitle">Quick Links</h3>
+                    <ul>
+                        <li><a href="#" onclick="showView('report'); return false;" data-i18n="home.reportIssue">Report an Issue</a></li>
+                        <li><a href="#" onclick="showView('track'); return false;" data-i18n="home.trackStatus">Track Status</a></li>
+                        <li><a href="#">FAQs</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h3 data-i18n="footer.departmentsTitle">Departments</h3>
+                    <ul>
+                        <li data-i18n="departmentMunicipal">Municipal Corporation</li>
+                        <li data-i18n="departmentPolice">Police Department</li>
+                        <li data-i18n="departmentPublicWorks">Public Works</li>
+                        <li data-i18n="departmentHealth">Health Services</li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h3 data-i18n="footer.emergencyTitle">Emergency Contact</h3>
+                    <ul>
+                        <li><span data-i18n="departmentPolice">Police</span>: <strong>100</strong></li>
+                        <li><span data-i18n="footer.fire">Fire</span>: <strong>101</strong></li>
+                        <li><span data-i18n="footer.ambulance">Ambulance</span>: <strong>108</strong></li>
+                        <li><span data-i18n="footer.helpline">Helpline</span>: <strong>1077</strong></li>
+                        <li><a href="mailto:grievances@gov.in">grievances@gov.in</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="initiative" data-i18n="footer.initiative">
+                    Government of India | Digital India Initiative
+                </div>
+                <div class="copyright" data-i18n="footer.copyright">
+                    © 2024 Civici Platform. Serving citizens with transparency, efficiency, and accountability.
+                </div>
+            </div>
+        </section>
+    </footer>
+    
+    <!-- Leaflet JS for Map -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20n9x2h92u5e33d3623d387532d04a63116d9908865917812"
+        crossorigin=""></script>
+
+    <script>
+        // --- Custom Modal Functions (Replaces alert()) ---
+        const modal = document.getElementById('message-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalClose = document.getElementById('modal-close');
+
+        modalClose.onclick = () => {
+            modal.style.display = 'none';
+        };
+
+        const showMessage = (title, message) => {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modal.style.display = 'flex';
+        };
+
+        // --- View/Routing Logic ---
+        const views = {
+            'home': document.getElementById('home-view'),
+            'report': document.getElementById('report-view'),
+            'track': document.getElementById('track-view')
+        };
+        let currentView = 'home';
+
+        const showView = (viewName) => {
+            Object.keys(views).forEach(key => {
+                if (key === viewName) {
+                    views[key].classList.remove('hidden');
+                } else {
+                    views[key].classList.add('hidden');
+                }
+            });
+            currentView = viewName;
+            document.getElementById('app-title').textContent = translations[document.getElementById('language-select').value][viewName === 'home' ? 'home' : viewName].title + ' | Civici';
+        };
+
+        // --- Mobile Navigation Toggle ---
+        const navToggle = document.querySelector('.nav-toggle');
+        const navMenu = document.getElementById('primary-nav');
+
+        const closeNav = () => {
+             navMenu.classList.remove('open');
+             navToggle.setAttribute('aria-expanded', 'false');
+        };
+
+        navToggle.addEventListener('click', () => {
+            const isExpanded = navToggle.getAttribute('aria-expanded') === 'true' || false;
+            navToggle.setAttribute('aria-expanded', !isExpanded);
+            navMenu.classList.toggle('open');
+        });
+
+        // Close nav when clicking outside on mobile or a link inside
+        navMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', closeNav);
+        });
+
+        // --- Language & Translation Logic (Combined from script.js) ---
+        const translations = {
+            en: {
+                nav: { government: 'Government', services: 'Services', citizenPortal: 'Citizen Portal', departments: 'Departments' },
+                header: { login: 'Login' },
+                home: { title: 'Digital Citizen Services', description: 'Where every voice becomes action.', reportIssue: 'Report an Issue', reportDesc: 'Submit civic complaints with evidence', trackStatus: 'Track Status', trackDesc: 'Monitor your reported issues', submitNow: 'Submit Now →', trackNow: 'Track Now →' },
+                report: { back: '← Back to Home', title: 'Report an Issue', description: 'Submit civic complaints with evidence and location data.', detailsTitle: 'Issue Details', titleLabel: 'Issue Title (e.g. Broken Streetlight)', departmentLabel: 'Department', selectDept: 'Select Department', descriptionLabel: 'Description of the Issue', locationTitle: 'Location Evidence', mapLabel: 'Mark location on map or use current location', locateMe: 'Use Current Location', mediaTitle: 'Photo/Video Evidence', dragDropLabel: 'Upload Photo/Video', dragDropText: 'Drag and drop files here, or', browseFiles: 'Browse files', cameraTitle: 'Use Camera', startCamera: 'Start Camera', takePhoto: 'Take Photo', stopCamera: 'Stop Camera', audioTitle: 'Voice Note', startRecord: 'Start Record', stopRecord: 'Stop Record', uploadAudio: 'Upload Audio', submitIssue: 'Submit Issue' },
+                track: { back: '← Back to Home', title: 'Track Issue Status', description: 'Enter your unique issue ID to get the latest update.', trackButton: 'Track', enterIdToTrack: "Enter an ID and click 'Track' to see the status.", issueNotFound: "Issue not found. Please check the ID.", issueDetails: "Issue Details:", id: "ID:", title: "Title:", department: "Department:", status: "Status:", lastUpdate: "Last Update:" },
+                departmentMunicipal: 'Municipal Corporation', departmentPolice: 'Police Department', departmentPublicWorks: 'Public Works', departmentHealth: 'Health Services',
+                statusReported: 'Reported', statusInprogress: 'In Progress', statusResolved: 'Resolved', statusRejected: 'Rejected',
+                footer: { quickLinksTitle: 'Quick Links', departmentsTitle: 'Departments', emergencyTitle: 'Emergency Contact', fire: 'Fire', ambulance: 'Ambulance', helpline: 'Helpline', initiative: 'Government of India | Digital India Initiative', copyright: '© 2024 Civici Platform. Serving citizens with transparency, efficiency, and accountability.' },
+                error: { validationTitle: 'Validation Error', mediaTitle: 'Media Error', submitTitle: 'Submission Demo', trackTitle: 'Track Status' }
+            },
+            hi: {
+                nav: { government: 'सरकार', services: 'सेवाएँ', citizenPortal: 'नागरिक पोर्टल', departments: 'विभाग' },
+                header: { login: 'लॉग इन' },
+                home: { title: 'डिजिटल नागरिक सेवाएँ', description: 'जहाँ हर आवाज़ कार्रवाई बनती है।', reportIssue: 'शिकायत दर्ज करें', reportDesc: 'सबूत के साथ नागरिक शिकायतें जमा करें', trackStatus: 'स्थिति ट्रैक करें', trackDesc: 'अपनी दर्ज की गई शिकायतों पर नज़र रखें', submitNow: 'अभी जमा करें →', trackNow: 'अभी ट्रैक करें →' },
+                report: { back: '← होम पर वापस जाएँ', title: 'शिकायत दर्ज करें', description: 'सबूत और स्थान डेटा के साथ नागरिक शिकायतें जमा करें।', detailsTitle: 'शिकायत विवरण', titleLabel: 'शिकायत का शीर्षक (जैसे टूटी स्ट्रीटलाइट)', departmentLabel: 'विभाग', selectDept: 'विभाग चुनें', descriptionLabel: 'शिकायत का विवरण', locationTitle: 'स्थान साक्ष्य', mapLabel: 'मानचित्र पर स्थान चिह्नित करें या वर्तमान स्थान का उपयोग करें', locateMe: 'वर्तमान स्थान का उपयोग करें', mediaTitle: 'फोटो/वीडियो साक्ष्य', dragDropLabel: 'फोटो/वीडियो अपलोड करें', dragDropText: 'फ़ाइलें यहाँ खींचें और छोड़ें, या', browseFiles: 'फ़ाइलें ब्राउज़ करें', cameraTitle: 'कैमरा का उपयोग करें', startCamera: 'कैमरा शुरू करें', takePhoto: 'फोटो लें', stopCamera: 'कैमरा रोकें', audioTitle: 'वॉयस नोट', startRecord: 'रिकॉर्ड शुरू करें', stopRecord: 'रिकॉर्ड रोकें', uploadAudio: 'ऑडियो अपलोड करें', submitIssue: 'शिकायत जमा करें' },
+                track: { back: '← होम पर वापस जाएँ', title: 'शिकायत की स्थिति ट्रैक करें', description: 'नवीनतम अपडेट प्राप्त करने के लिए अपनी अद्वितीय शिकायत आईडी दर्ज करें।', trackButton: 'ट्रैक करें', enterIdToTrack: "स्थिति देखने के लिए एक आईडी दर्ज करें और 'ट्रैक' पर क्लिक करें।", issueNotFound: "शिकायत नहीं मिली। कृपया आईडी की जाँच करें।", issueDetails: "शिकायत विवरण:", id: "आईडी:", title: "शीर्षक:", department: "विभाग:", status: "स्थिति:", lastUpdate: "अंतिम अपडेट:" },
+                departmentMunicipal: 'नगर निगम', departmentPolice: 'पुलिस विभाग', departmentPublicWorks: 'लोक निर्माण', departmentHealth: 'स्वास्थ्य सेवाएँ',
+                statusReported: 'दर्ज किया गया', statusInprogress: 'प्रगति में है', statusResolved: 'हल किया गया', statusRejected: 'अस्वीकृत',
+                footer: { quickLinksTitle: 'त्वरित लिंक', departmentsTitle: 'विभाग', emergencyTitle: 'आपातकालीन संपर्क', fire: 'अग्नि', ambulance: 'एम्बुलेंस', helpline: 'हेल्पलाइन', initiative: 'भारत सरकार | डिजिटल इंडिया पहल', copyright: '© 2024 Civici प्लेटफॉर्म। पारदर्शिता, दक्षता और जवाबदेही के साथ नागरिकों की सेवा।' },
+                error: { validationTitle: 'मान्यता त्रुटि', mediaTitle: 'मीडिया त्रुटि', submitTitle: 'जमा करें डेमो', trackTitle: 'स्थिति ट्रैक करें' }
+            },
+            ta: {
+                nav: { government: 'அரசு', services: 'சேவைகள்', citizenPortal: 'குடிமகன் போர்டல்', departments: 'துறைகள்' },
+                header: { login: 'உள்நுழைவு' },
+                home: { title: 'டிஜிட்டல் குடிமக்கள் சேவைகள்', description: 'ஒவ்வொரு குரலும் செயலாக மாறும் இடம்.', reportIssue: 'ஒரு சிக்கலைப் புகாரளிக்கவும்', reportDesc: 'ஆதாரத்துடன் குடிமை புகார்களைச் சமர்ப்பிக்கவும்', trackStatus: 'நிலையை கண்காணிக்கவும்', trackDesc: 'நீங்கள் புகாரளித்த சிக்கல்களைக் கண்காணிக்கவும்', submitNow: 'இப்போது சமர்ப்பி →', trackNow: 'இப்போது கண்காணிக்கவும் →' },
+                report: { back: '← முகப்புக்குத் திரும்பு', title: 'ஒரு சிக்கலைப் புகாரளிக்கவும்', description: 'ஆதாரம் மற்றும் இருப்பிடத் தரவுகளுடன் குடிமை புகார்களைச் சமர்ப்பிக்கவும்.', detailsTitle: 'சிக்கல் விவரங்கள்', titleLabel: 'சிக்கல் தலைப்பு (எ.கா. உடைந்த தெருவிளக்கு)', departmentLabel: 'துறை', selectDept: 'துறையைத் தேர்ந்தெடுக்கவும்', descriptionLabel: 'சிக்கல் பற்றிய விளக்கம்', locationTitle: 'இருப்பிட ஆதாரம்', mapLabel: 'வரைபடத்தில் இருப்பிடத்தைக் குறிக்கவும் அல்லது தற்போதைய இருப்பிடத்தைப் பயன்படுத்தவும்', locateMe: 'தற்போதைய இருப்பிடத்தைப் பயன்படுத்தவும்', mediaTitle: 'புகைப்படம்/வீடியோ ஆதாரம்', dragDropLabel: 'புகைப்படம்/வீடியோவை பதிவேற்றவும்', dragDropText: 'கோப்புகளை இங்கே இழுத்து விடுங்கள், அல்லது', browseFiles: 'கோப்புகளை உலாவவும்', cameraTitle: 'கேமராவைப் பயன்படுத்தவும்', startCamera: 'கேமராவைத் தொடங்கு', takePhoto: 'புகைப்படம் எடு', stopCamera: 'கேமராவை நிறுத்து', audioTitle: 'குரல் குறிப்பு', startRecord: 'பதிவைத் தொடங்கு', stopRecord: 'பதிவை நிறுத்து', uploadAudio: 'ஆடியோவைப் பதிவேற்று', submitIssue: 'சிக்கலைச் சமர்ப்பி' },
+                track: { back: '← முகப்புக்குத் திரும்பு', title: 'சிக்கல் நிலையை கண்காணிக்கவும்', description: 'சமீபத்திய புதுப்பிப்பைப் பெற உங்கள் தனிப்பட்ட சிக்கல் ஐடியை உள்ளிடவும்.', trackButton: 'கண்காணி', enterIdToTrack: "நிலையைப் பார்க்க ஒரு ஐடியை உள்ளிட்டு 'கண்காணி' என்பதைக் கிளிக் செய்யவும்.", issueNotFound: "சிக்கல் காணப்படவில்லை. ஐடியைச் சரிபார்க்கவும்.", issueDetails: "சிக்கல் விவரங்கள்:", id: "ஐடி:", title: "தலைப்பு:", department: "துறை:", status: "நிலை:", lastUpdate: "கடைசி புதுப்பிப்பு:" },
+                departmentMunicipal: 'மாநகராட்சி', departmentPolice: 'காவல்துறை', departmentPublicWorks: 'பொதுப்பணித் துறை', departmentHealth: 'சுகாதார சேவைகள்',
+                statusReported: 'புகாரளிக்கப்பட்டது', statusInprogress: 'செயல்பாட்டில் உள்ளது', statusResolved: 'தீர்வு காணப்பட்டது', statusRejected: 'நிராகரிக்கப்பட்டது',
+                footer: { quickLinksTitle: 'விரைவு இணைப்புகள்', departmentsTitle: 'துறைகள்', emergencyTitle: 'அவசர தொடர்பு', fire: 'தீயணைப்பு', ambulance: 'ஆம்புலன்ஸ்', helpline: 'உதவி எண்', initiative: 'இந்திய அரசு | டிஜிட்டல் இந்தியா முயற்சி', copyright: '© 2024 சிவிகி தளம். வெளிப்படைத்தன்மை, செயல்திறன் மற்றும் பொறுப்புக்கூறலுடன் குடிமக்களுக்கு சேவை செய்கிறது.' },
+                error: { validationTitle: 'சரிபார்ப்பு பிழை', mediaTitle: 'மீடியா பிழை', submitTitle: 'சமர்ப்பிப்பு டெமோ', trackTitle: 'நிலை கண்காணிக்கவும்' }
+            }
+        };
+
+        const applyTranslations = (lang) => {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const keyPath = el.getAttribute('data-i18n').split('.');
+                let text = translations[lang];
+                keyPath.forEach(key => {
+                    text = text ? text[key] : null;
+                });
+                if (text) {
+                    if (el.tagName === 'INPUT' && el.type === 'text') {
+                        el.placeholder = text;
+                    } else if (el.tagName === 'BUTTON' || el.tagName === 'A' || el.tagName === 'OPTION') {
+                        el.textContent = text;
+                    } else if (el.tagName === 'SELECT') {
+                        // handled by options
+                    } else {
+                        el.textContent = text;
+                    }
+                }
+            });
+            // Update the title dynamically
+            const viewKey = currentView === 'home' ? 'home' : currentView;
+            document.getElementById('app-title').textContent = translations[lang][viewKey].title + ' | Civici';
+        };
+
+        // --- Mock Data (For Track Status Demo) ---
+        const mockIssues = {
+            'CIV-1234': { title: 'Broken Streetlight on Main St', department: 'publicWorks', status: 'inprogress', lastUpdate: '2024-09-27' },
+            'CIV-5678': { title: 'Illegal Garbage Dumping', department: 'municipal', status: 'reported', lastUpdate: '2024-09-26' },
+            'CIV-9012': { title: 'Suspicious Activity', department: 'police', status: 'resolved', lastUpdate: '2024-09-25' }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initial view setup
+            showView('home');
+
+            // Set up language selector
+            const languageSelector = document.getElementById('language-select');
+            languageSelector.addEventListener('change', (e) => applyTranslations(e.target.value));
+            applyTranslations(languageSelector.value);
+
+
+            // --- Report Logic (Map, Camera, Audio, Form Submission) ---
+            
+            // Map Initialization
+            let map;
+            let marker;
+            const initMap = (lat = 20.5937, lng = 78.9629) => { // Default to India center
+                if (map) map.remove();
+
+                map = L.map('map').setView([lat, lng], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(map);
+
+                marker = L.marker([lat, lng]).addTo(map)
+                    .bindPopup('Issue Location')
+                    .openPopup();
+                
+                map.on('click', (e) => {
+                    marker.setLatLng(e.latlng);
+                });
+            };
+
+            // Location Finder
+            document.getElementById('locate-me').addEventListener('click', () => {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const lat = position.coords.latitude;
+                            const lng = position.coords.longitude;
+                            map.setView([lat, lng], 16);
+                            marker.setLatLng([lat, lng]);
+                            showMessage(translations[languageSelector.value].report.locationTitle, `Location found: Lat ${lat.toFixed(4)}, Lng ${lng.toFixed(4)}`);
+                        },
+                        (error) => {
+                             showMessage(translations[languageSelector.value].error.mediaTitle, `Geolocation Error: ${error.message}`);
+                        }
+                    );
+                } else {
+                    showMessage(translations[languageSelector.value].error.mediaTitle, "Geolocation is not supported by this browser.");
+                }
+            });
+            
+            // Map must be initialized only when the report view is active to ensure the container is visible
+            document.getElementById('report-view').addEventListener('transitionend', (e) => {
+                if (!e.target.classList.contains('hidden') && e.propertyName === 'opacity') {
+                    initMap();
+                }
+            });
+            
+            // Drag and Drop & File Input
+            const dragDropBox = document.getElementById('drag-drop-box');
+            const fileUploadInput = document.getElementById('file-upload');
+            const fileList = document.getElementById('file-list');
+            const browseFilesBtn = document.getElementById('browse-files-btn');
+            let uploadedFiles = [];
+
+            const updateFileList = () => {
+                fileList.innerHTML = uploadedFiles.map(file => `<p>${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</p>`).join('');
+            };
+
+            if (dragDropBox) {
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    dragDropBox.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }, false);
+                });
+
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    dragDropBox.addEventListener(eventName, () => dragDropBox.classList.add('drag-over'), false);
+                });
+
+                ['dragleave', 'drop'].forEach(eventName => {
+                    dragDropBox.addEventListener(eventName, () => dragDropBox.classList.remove('drag-over'), false);
+                });
+
+                dragDropBox.addEventListener('drop', (e) => {
+                    const files = Array.from(e.dataTransfer.files);
+                    uploadedFiles = files;
+                    updateFileList();
+                }, false);
+            }
+
+            if (browseFilesBtn && fileUploadInput) {
+                browseFilesBtn.addEventListener('click', () => fileUploadInput.click());
+                fileUploadInput.addEventListener('change', () => {
+                    uploadedFiles = Array.from(fileUploadInput.files);
+                    updateFileList();
+                });
+            }
+
+            // Camera Logic
+            const video = document.getElementById('camera-preview');
+            const canvas = document.getElementById('camera-canvas');
+            const startCameraBtn = document.getElementById('start-camera');
+            const takePhotoBtn = document.getElementById('take-photo');
+            const stopCameraBtn = document.getElementById('stop-camera');
+            let stream = null;
+
+            startCameraBtn.onclick = async () => {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); // Prefer rear camera on mobile
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+                    canvas.style.display = 'none';
+                    startCameraBtn.disabled = true;
+                    takePhotoBtn.disabled = false;
+                    stopCameraBtn.disabled = false;
+                    video.play();
+                } catch (e) {
+                    showMessage(translations[languageSelector.value].error.mediaTitle, `Camera Error: ${e.message}`);
+                }
+            };
+
+            takePhotoBtn.onclick = () => {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                video.style.display = 'none';
+                canvas.style.display = 'block';
+            };
+
+            stopCameraBtn.onclick = () => {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+                video.srcObject = null;
+                video.style.display = 'none';
+                canvas.style.display = 'none';
+                startCameraBtn.disabled = false;
+                takePhotoBtn.disabled = true;
+                stopCameraBtn.disabled = true;
+            };
+
+            // Audio Recording Logic
+            let mediaRecorder, audioChunks = [];
+            const startRecordBtn = document.getElementById('start-record');
+            const stopRecordBtn = document.getElementById('stop-record');
+            const uploadAudioBtn = document.getElementById('upload-audio');
+            const audioPlayback = document.getElementById('audio-playback');
+
+            startRecordBtn.onclick = async () => {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = e => {
+                        if (e.data.size > 0) audioChunks.push(e.data);
+                    };
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const url = URL.createObjectURL(blob);
+                        audioPlayback.src = url;
+                        audioPlayback.style.display = "block";
+                        uploadAudioBtn.disabled = false;
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+                    mediaRecorder.start();
+                    startRecordBtn.disabled = true;
+                    stopRecordBtn.disabled = false;
+                    showMessage(translations[languageSelector.value].report.audioTitle, "Recording started...");
+                } catch (e) {
+                    showMessage(translations[languageSelector.value].error.mediaTitle, `Mic Error: ${e.message}`);
+                }
+            };
+
+            stopRecordBtn.onclick = () => {
+                mediaRecorder.stop();
+                startRecordBtn.disabled = false;
+                stopRecordBtn.disabled = true;
+                showMessage(translations[languageSelector.value].report.audioTitle, "Recording stopped. Ready to upload.");
+            };
+
+            uploadAudioBtn.onclick = () => {
+                // In a real app, you would upload the audio file here.
+                showMessage(translations[languageSelector.value].error.submitTitle, "Voice evidence uploaded (demo).");
+            };
+
+
+            // Form Submission
+            const submitButton = document.querySelector('.submit-button');
+            const issueTitle = document.getElementById('issue-title');
+            const descriptionField = document.getElementById('description');
+            const departmentField = document.getElementById('department');
+
+            submitButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                const currentLang = translations[languageSelector.value];
+                const errors = [];
+
+                if (issueTitle && issueTitle.value.trim().length < 5) errors.push(currentLang.report.titleLabel + ' (' + currentLang.report.title + '): must be 5+ characters.');
+                if (descriptionField && descriptionField.value.trim().length < 10) errors.push(currentLang.report.descriptionLabel + ': must be at least 10 characters.');
+                if (departmentField && departmentField.value === '') errors.push(currentLang.report.departmentLabel + ': ' + currentLang.report.selectDept + '.');
+
+                if (errors.length > 0) {
+                    showMessage(currentLang.error.validationTitle, errors.join('\n'));
+                    return;
+                }
+
+                // Collect all form data (title, description, dept, location from map, uploadedFiles, audio, photo from canvas)
+                // Implement server API call here to persist the data.
+                showMessage(currentLang.error.submitTitle, `Issue "${issueTitle.value.trim()}" submitted successfully (Demo ID: CIV-1234)!`);
+            });
+            
+            // --- Track Status Logic ---
+            document.getElementById('track-issue-btn').addEventListener('click', () => {
+                const issueIdInput = document.getElementById('issue-id-input').value.toUpperCase().trim();
+                const statusDisplay = document.getElementById('status-display');
+                const currentLangKey = document.getElementById('language-select').value;
+                const currentLang = translations[currentLangKey];
+
+                if (!issueIdInput) {
+                    statusDisplay.innerHTML = `<p class="status-empty">${currentLang.track.enterIdToTrack}</p>`;
+                    return;
+                }
+
+                const issue = mockIssues[issueIdInput];
+
+                if (issue) {
+                    const getStatusText = (statusKey) => currentLang[`status${statusKey.charAt(0).toUpperCase() + statusKey.slice(1)}`];
+                    const getDepartmentText = (deptKey) => currentLang[`department${deptKey.charAt(0).toUpperCase() + deptKey.slice(1)}`];
+
+                    statusDisplay.innerHTML = `
+                        <p class="status-label">${currentLang.track.issueDetails}</p>
+                        <p>${currentLang.track.id} <span class="status-value">${issueIdInput}</span></p>
+                        <p>${currentLang.track.title} <span class="status-value">${issue.title}</span></p>
+                        <p>${currentLang.track.department} <span class="status-value">${getDepartmentText(issue.department)}</span></p>
+                        <p>${currentLang.track.status} <span class="status-value">${getStatusText(issue.status)}</span></p>
+                        <p>${currentLang.track.lastUpdate} <span class="status-value">${issue.lastUpdate}</span></p>
+                    `;
+                } else {
+                    statusDisplay.innerHTML = `<p class="status-empty">${currentLang.track.issueNotFound}</p>`;
+                }
+            });
+
+        });
+    </script>
+</body>
+</html>
